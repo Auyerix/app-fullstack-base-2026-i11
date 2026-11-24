@@ -11,12 +11,26 @@ class Main implements EventListenerObject{
     handleEvent(object: Event): void {
 
        
+        let elementoClick: HTMLInputElement = <HTMLInputElement>object.target;
+      
+        if (elementoClick.id.startsWith("cb_")) {
+            console.log(elementoClick.type);
+            console.log("Se hizo click sobre un switch");
+            //let disp: Device = new Device();
+            console.log(elementoClick.id.substring(3));
 
+            console.log("Consulta id" ,elementoClick.getAttribute("miAttr"));
+            console.log(elementoClick.checked);
+
+            let disp: Device = new Device();
+            disp.id = parseInt(elementoClick.id.substring(3));
+            disp.state = elementoClick.checked;
+
+            this.cambiarEstado(disp);
+        }else{
         
-     
-
-
-        this.buscarDevices();
+            this.buscarDevices();
+        }
 
 
       /*
@@ -38,7 +52,20 @@ class Main implements EventListenerObject{
 */
      
     }
-    
+    private cambiarEstado(disp:Device): void{
+        
+         let consulta: XMLHttpRequest = new XMLHttpRequest();
+        
+        consulta.onreadystatechange = () => {
+            
+        };
+        consulta.open("POST", "http://localhost:8000/cambiarEstado", true);
+        consulta.setRequestHeader("Content-Type", "application/json");
+        consulta.send(JSON.stringify(disp));
+
+    }
+
+
     private buscarDevices(): void {
         let consulta: XMLHttpRequest = new XMLHttpRequest();
         
@@ -51,11 +78,59 @@ class Main implements EventListenerObject{
                     //console.log(consulta.responseText);
 
                     let devices:Array<Device> = JSON.parse(consulta.responseText);
-                     
+                    
                     for (let s of devices) {
-                        ul.innerHTML += `<li class="collection-item">${s.name} - ${s.description}</li>`;
+                        let item: string = '';
+                        
+                        item += `<li class="collection-item avatar">`
+                            
+                        if (s.type == 1) {
+                            item += `<img src="./static/images/lightbulb.png" alt="" class="circle">`;
+                        } else {
+                            item += `<img src="./static/images/window.png" alt="" class="circle">`;
+                        }
+                        item += `
+                            <span class="titulo">${s.name}</span>
+                                 <p>${s.description}
+                                 </p>
+                        
+                           <a href="#!" class="secondary-content">`;
+                           
+                        if (s.state == true) {
+                            item+= `<div class="switch">
+                                        <label>
+                                        Off
+                                        <input id="cb_${s.id}" miAttr="${s.id}" type="checkbox" checked>
+                                        <span class="lever"></span>
+                                        On
+                                        </label>
+                                    </div>`
+                        } else {
+                             item+= `<div class="switch">
+                                        <label>
+                                        Off
+                                        <input id="cb_${s.id}" miAttr="${s.id}"  type="checkbox">
+                                        <span class="lever"></span>
+                                        On
+                                        </label>
+                                    </div>`
+                        }
+                                  
+                           
+                         item+=  ` </a>
+                        </li>`;
+
+                        
+                        ul.innerHTML += item;
+      
+                    
+  
                     }
                     
+                    for (let s of devices) {
+                        let cbSwitch: HTMLInputElement = document.getElementById("cb_"+s.id);
+                            cbSwitch.addEventListener("click", this);
+                    }
                 } else {
                     console.log("Algo salio mal " + consulta.status);
                 }                

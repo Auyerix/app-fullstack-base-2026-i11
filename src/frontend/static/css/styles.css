@@ -8,3 +8,9 @@ body {
 main {
     flex: 1 0 auto;
 }
+
+.titulo{
+    color: rgba(219, 31, 31, 0.664);
+    font-size:x-large;
+    font-weight: bold;
+}
