@@ -61,6 +61,7 @@ class Main implements EventListenerObject{
         };
         consulta.open("POST", "http://localhost:8000/cambiarEstado", true);
         consulta.setRequestHeader("Content-Type", "application/json");
+        
         consulta.send(JSON.stringify(disp));
 
     }
