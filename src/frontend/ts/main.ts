@@ -1,8 +1,60 @@
+// Describe el objeto que controla un modal. Materialize implementa estos métodos.
+interface ModalMaterialize {
+    open(): void;
+    close(): void;
+}
+
+// Describe cómo inicializamos un modal a partir de un elemento HTML.
+interface OpcionesModalMaterialize {
+    dismissible: boolean;
+}
+
+interface ComponenteModalMaterialize {
+    init(elemento: HTMLElement, opciones?: OpcionesModalMaterialize): ModalMaterialize;
+}
+
+// El selector se reconstruye al cargar otro dispositivo para reflejar su valor.
+interface SelectorMaterialize {
+    destroy(): void;
+}
+
+interface ComponenteSelectorMaterialize {
+    init(elemento: HTMLSelectElement): SelectorMaterialize;
+}
+
+// Describe la parte de la biblioteca Materialize que usamos en esta aplicación.
+interface BibliotecaMaterialize {
+    Modal: ComponenteModalMaterialize;
+    FormSelect: ComponenteSelectorMaterialize;
+    updateTextFields(): void;
+}
+
+// M ya existe gracias al script de index.html; aquí informamos su tipo a TypeScript.
+declare const M: BibliotecaMaterialize;
+
 class Main implements EventListenerObject{
     public persona: Persona;
+    // Compartimos un modal y recordamos qué dispositivo se eligió para editar.
+    private dispositivoSeleccionadoId: number;
+    // Conservamos el nombre consultado para los títulos, aunque se edite el campo sin guardar.
+    private dispositivoSeleccionadoNombre: string;
+    private modalEdicion: ModalMaterialize;
+    private modalConfirmacion: ModalMaterialize;
+    private selectorTipoEdicion: SelectorMaterialize;
+    private guardandoEdicion: boolean = false;
     constructor() {
 
         this.persona = new Persona("Matias", "Ramos", 321321);
+        // Inicializamos el modal una sola vez, antes de consultar los dispositivos.
+        this.modalEdicion = M.Modal.init(document.getElementById("modalEditarDispositivo"));
+        // La confirmación se cierra con sus botones, para evitar cierres durante el borrado.
+        this.modalConfirmacion = M.Modal.init(document.getElementById("modalConfirmarEliminacion"), {dismissible: false});
+        document.getElementById("btnConfirmarEliminacion").addEventListener("click", this);
+        document.getElementById("btnCancelarEliminacion").addEventListener("click", this);
+        document.getElementById("btnGuardarEdicion").addEventListener("click", this);
+        document.getElementById("btnEliminarDispositivo").addEventListener("click", this);
+        // Consultamos los dispositivos automáticamente al iniciar la aplicación.
+        this.buscarDevices();
     }
 
 
@@ -11,7 +63,8 @@ class Main implements EventListenerObject{
     handleEvent(object: Event): void {
 
        
-        let elementoClick: HTMLInputElement = <HTMLInputElement>object.target;
+        // currentTarget identifica el control registrado, incluso al pulsar el ícono dentro del botón.
+        let elementoClick: HTMLInputElement = <HTMLInputElement>object.currentTarget;
       
         if (elementoClick.id.startsWith("cb_")) {
             console.log(elementoClick.type);
@@ -32,6 +85,20 @@ class Main implements EventListenerObject{
             let id: number = parseInt(elementoClick.id.substring(7));
             let analogValue: number = Number(elementoClick.value);
             this.cambiarValorAnalogico(id, analogValue);
+        } else if (elementoClick.id.startsWith("edit_")) {
+            // El prefijo edit_ permite recuperar el id del dispositivo elegido.
+            let id: number = parseInt(elementoClick.id.substring(5));
+            this.abrirEdicion(id);
+        } else if (elementoClick.id == "btnGuardarEdicion") {
+            this.guardarEdicion();
+        } else if (elementoClick.id == "btnEliminarDispositivo") {
+            this.confirmarEliminacion();
+        } else if (elementoClick.id == "btnConfirmarEliminacion") {
+            this.eliminarDispositivo();
+        } else if (elementoClick.id == "btnCancelarEliminacion") {
+            if (!this.guardandoEdicion) {
+                this.modalConfirmacion.close();
+            }
         }else{
         
             this.buscarDevices();
@@ -57,6 +124,159 @@ class Main implements EventListenerObject{
 */
      
     }
+    private abrirEdicion(id: number): void {
+        if (this.guardandoEdicion) {
+            return;
+        }
+        // Recordamos la última selección para ignorar respuestas de clics anteriores.
+        this.dispositivoSeleccionadoId = id;
+        let consulta: XMLHttpRequest = new XMLHttpRequest();
+        consulta.onreadystatechange = () => {
+            if (consulta.readyState != 4 || this.dispositivoSeleccionadoId != id) {
+                return;
+            }
+            if (consulta.status != 200) {
+                alert("No se pudieron cargar los datos del dispositivo.");
+                return;
+            }
+
+            // El GET existente devuelve una lista, incluso cuando consultamos un solo id.
+            let dispositivos: Array<Device>;
+            try {
+                dispositivos = JSON.parse(consulta.responseText);
+            } catch (error) {
+                alert("La respuesta del servidor no es válida.");
+                return;
+            }
+            if (!Array.isArray(dispositivos) || dispositivos.length == 0) {
+                alert("El dispositivo ya no está disponible.");
+                return;
+            }
+
+            this.cargarFormularioEdicion(dispositivos[0]);
+            // Abrimos solo cuando los campos ya contienen los datos consultados.
+            this.modalEdicion.open();
+        };
+        consulta.open("GET", "http://localhost:8000/devices/" + id, true);
+        consulta.send();
+    }
+
+    private cargarFormularioEdicion(dispositivo: Device): void {
+        this.dispositivoSeleccionadoNombre = dispositivo.name;
+        let nombre = document.getElementById("editarNombre") as HTMLInputElement;
+        let descripcion = document.getElementById("editarDescripcion") as HTMLTextAreaElement;
+        let tipo = document.getElementById("editarTipo") as HTMLSelectElement;
+
+        // Reemplazamos todos los campos para no conservar la edición anterior.
+        document.getElementById("mensajeEdicion").textContent = "";
+        nombre.value = dispositivo.name;
+        descripcion.value = dispositivo.description;
+        if (this.selectorTipoEdicion) {
+            this.selectorTipoEdicion.destroy();
+        }
+        tipo.value = String(dispositivo.type);
+        this.selectorTipoEdicion = M.FormSelect.init(tipo);
+        M.updateTextFields();
+        document.getElementById("tituloEditarDispositivo").textContent =
+            "Editar: " + this.dispositivoSeleccionadoNombre;
+    }
+
+    // Compartimos el bloqueo para impedir guardar y borrar al mismo tiempo.
+    private bloquearAccionesEdicion(bloquear: boolean): void {
+        this.guardandoEdicion = bloquear;
+        let guardar = document.getElementById("btnGuardarEdicion") as HTMLButtonElement;
+        let eliminar = document.getElementById("btnEliminarDispositivo") as HTMLButtonElement;
+        guardar.disabled = bloquear;
+        eliminar.disabled = bloquear;
+        let confirmar = document.getElementById("btnConfirmarEliminacion") as HTMLButtonElement;
+        let cancelar = document.getElementById("btnCancelarEliminacion") as HTMLButtonElement;
+        confirmar.disabled = bloquear;
+        cancelar.disabled = bloquear;
+    }
+
+    private confirmarEliminacion(): void {
+        if (this.guardandoEdicion) {
+            return;
+        }
+        // Abrir la confirmación no envía el DELETE ni modifica los campos del formulario.
+        document.getElementById("tituloConfirmarEliminacion").textContent =
+            "Eliminar: " + this.dispositivoSeleccionadoNombre;
+        document.getElementById("textoConfirmarEliminacion").textContent =
+            "¿Querés eliminar este dispositivo? Esta acción no se puede deshacer.";
+        document.getElementById("mensajeEliminacion").textContent = "";
+        this.modalConfirmacion.open();
+    }
+
+    private eliminarDispositivo(): void {
+        if (this.guardandoEdicion) {
+            return;
+        }
+        let id: number = this.dispositivoSeleccionadoId;
+        // Este método se ejecuta únicamente al pulsar Eliminar en la confirmación.
+        let mensaje = document.getElementById("mensajeEliminacion");
+        this.bloquearAccionesEdicion(true);
+        mensaje.textContent = "Eliminando dispositivo...";
+        let consulta: XMLHttpRequest = new XMLHttpRequest();
+        consulta.onreadystatechange = () => {
+            if (consulta.readyState != 4) {
+                return;
+            }
+            this.bloquearAccionesEdicion(false);
+            if (consulta.status != 200) {
+                mensaje.textContent = consulta.status == 404
+                    ? "El dispositivo ya no existe. Cerrá el modal y volvé a consultar."
+                    : "No se pudo eliminar el dispositivo. Podés reintentar.";
+                return;
+            }
+            // Actualizamos la lista solo después de confirmar el borrado en MySQL.
+            this.modalConfirmacion.close();
+            this.modalEdicion.close();
+            this.buscarDevices();
+        };
+        consulta.open("DELETE", "http://localhost:8000/devices/" + id, true);
+        consulta.send();
+    }
+
+    private guardarEdicion(): void {
+        if (this.guardandoEdicion) {
+            return;
+        }
+        let nombre = document.getElementById("editarNombre") as HTMLInputElement;
+        let descripcion = document.getElementById("editarDescripcion") as HTMLTextAreaElement;
+        let tipo = document.getElementById("editarTipo") as HTMLSelectElement;
+        let mensaje = document.getElementById("mensajeEdicion");
+
+        // Leemos los campos y validamos antes de enviar únicamente los datos editables.
+        let nuevoNombre: string = nombre.value.trim();
+        let nuevaDescripcion: string = descripcion.value;
+        let nuevoTipo: number = Number(tipo.value);
+        if (nuevoNombre.length == 0 || nuevoNombre.length > 64 || nuevaDescripcion.length > 128 ||
+            (tipo.value != "0" && tipo.value != "1")) {
+            mensaje.textContent = "Ingresá un nombre de hasta 64 caracteres, una descripción de hasta 128 y un tipo válido.";
+            return;
+        }
+
+        this.bloquearAccionesEdicion(true);
+        mensaje.textContent = "Guardando cambios...";
+        let consulta: XMLHttpRequest = new XMLHttpRequest();
+        consulta.onreadystatechange = () => {
+            if (consulta.readyState != 4) {
+                return;
+            }
+            this.bloquearAccionesEdicion(false);
+            if (consulta.status != 200) {
+                // Conservamos el formulario para poder corregir o reintentar.
+                mensaje.textContent = "No se pudieron guardar los cambios. Podés reintentar.";
+                return;
+            }
+            this.modalEdicion.close();
+            this.buscarDevices();
+        };
+        consulta.open("PATCH", "http://localhost:8000/devices/" + this.dispositivoSeleccionadoId, true);
+        consulta.setRequestHeader("Content-Type", "application/json");
+        consulta.send(JSON.stringify({name: nuevoNombre, description: nuevaDescripcion, type: nuevoTipo}));
+    }
+
     private cambiarEstado(disp:Device): void{
         
          let consulta: XMLHttpRequest = new XMLHttpRequest();
@@ -117,7 +337,16 @@ class Main implements EventListenerObject{
                             item += `<img src="./static/images/window.png" alt="" class="circle">`;
                         }
                         item += `
-                            <span class="titulo">${s.name}</span>
+                            <div style="padding-right: 110px;">
+                                <span class="titulo">${s.name}</span>
+                                <!-- Cada botón abre el modal compartido para su dispositivo. -->
+                                <button id="edit_${s.id}" type="button" class="btn-flat waves-effect"
+                                    style="padding: 0 8px;" title="Editar dispositivo"
+                                    aria-label="Editar dispositivo ${s.id}" aria-haspopup="dialog"
+                                    aria-controls="modalEditarDispositivo">
+                                    <i class="material-icons" aria-hidden="true">edit</i>
+                                </button>
+                            </div>
                                  <p>${s.description}
                                  </p>
                         
@@ -167,6 +396,9 @@ class Main implements EventListenerObject{
                     }
                     
                     for (let s of devices) {
+                        // Registramos el botón después de insertar todos los dispositivos en pantalla.
+                        let btnEditar = document.getElementById("edit_" + s.id);
+                        btnEditar.addEventListener("click", this);
                         let cbSwitch = document.getElementById("cb_"+s.id) as HTMLInputElement;
                         // change detecta el cambio de estado tanto con el mouse como con el teclado.
                         cbSwitch.addEventListener("change", this);

@@ -26,7 +26,14 @@ app.get('/devices/', function(req, res, next) {
 });
 
 app.get('/devices/:id', function(req, res, next) {
-     connection.query("SELECT * FROM Devices where id= "+req.params.id,function(error,respuesta,campos){
+    // Validamos el id antes de consultar: debe ser un entero positivo.
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).send({mensaje: 'Se requiere un id entero positivo'});
+    }
+
+    // El parámetro se envía separado del SQL para evitar inyección SQL.
+    connection.query("SELECT * FROM Devices WHERE id = ?", [id], function(error,respuesta,campos){
         if(error!=null){
             res.status(500).send({mensaje:"No funciono la consulta "+error})
         }else{
@@ -40,7 +47,26 @@ app.get('/algo',(req,res,next)=>{
     res.send("<h1>Hola mundo</h1>");
 }) 
 
-// El id de la URL identifica el dispositivo cuyo estado o valor analógico queremos cambiar.
+// La edición del modal tiene su propia validación y conserva state y analogValue.
+function guardarDatosDispositivo(id, datos, res) {
+    if (typeof datos.name !== 'string' || datos.name.trim().length === 0 || datos.name.trim().length > 64 ||
+        typeof datos.description !== 'string' || datos.description.length > 128 ||
+        !Number.isInteger(datos.type) || (datos.type !== 0 && datos.type !== 1)) {
+        return res.status(400).send({mensaje: 'Nombre, descripción o tipo inválidos'});
+    }
+    connection.query('UPDATE Devices SET name = ?, description = ?, type = ? WHERE id = ?',
+        [datos.name.trim(), datos.description, datos.type, id], (error, resultado) => {
+            if (error) {
+                return res.status(500).send({mensaje: 'No se pudieron guardar los datos'});
+            }
+            if (resultado.affectedRows === 0) {
+                return res.status(404).send({mensaje: 'El dispositivo no existe'});
+            }
+            res.status(200).send({mensaje: 'Datos actualizados'});
+        });
+}
+
+// El id de la URL identifica el dispositivo que queremos actualizar.
 app.patch('/devices/:id', (req, res) => {
     const id = Number(req.params.id);
     // Validamos los datos antes de ejecutar la consulta.
@@ -51,6 +77,14 @@ app.patch('/devices/:id', (req, res) => {
     // Cada control envía un solo campo; rechazamos peticiones vacías o con ambos campos.
     const tieneState = req.body.state !== undefined;
     const tieneAnalogValue = req.body.analogValue !== undefined;
+    const tieneEdicion = req.body.name !== undefined || req.body.description !== undefined || req.body.type !== undefined;
+    // Derivamos la edición a una función separada y rechazamos operaciones mezcladas.
+    if (tieneEdicion) {
+        if (tieneState || tieneAnalogValue) {
+            return res.status(400).send({mensaje: 'No mezcles la edición con cambios de estado o valor analógico'});
+        }
+        return guardarDatosDispositivo(id, req.body, res);
+    }
     if (tieneState === tieneAnalogValue) {
         return res.status(400).send({mensaje: 'Enviá solo state o analogValue'});
     }
@@ -84,6 +118,24 @@ app.patch('/devices/:id', (req, res) => {
             // Confirmamos el éxito solamente después de la respuesta de MySQL.
             res.status(200).send({mensaje: 'Dispositivo actualizado'});
         });
+});
+
+// Eliminamos únicamente el dispositivo identificado por un id válido.
+app.delete('/devices/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).send({mensaje: 'Se requiere un id entero positivo'});
+    }
+    // El parámetro evita concatenar datos recibidos dentro del SQL.
+    connection.query('DELETE FROM Devices WHERE id = ?', [id], (error, resultado) => {
+        if (error) {
+            return res.status(500).send({mensaje: 'No se pudo eliminar el dispositivo'});
+        }
+        if (resultado.affectedRows === 0) {
+            return res.status(404).send({mensaje: 'El dispositivo no existe'});
+        }
+        res.status(200).send({mensaje: 'Dispositivo eliminado'});
+    });
 });
 
 app.listen(PORT, function(req, res) {

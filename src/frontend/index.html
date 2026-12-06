@@ -15,7 +15,8 @@
     <body>
         <main>
             <!-- Navigation bar -->
-            <nav style="background-color:#124580">
+            <!-- teal lighten-1 usa el mismo verde que los botones de Materialize (#26a69a). -->
+            <nav class="teal lighten-1">
                 <div class="nav-wrapper">
                     <a href="#!" class="brand-logo left" style="margin-left: 15px;">Smart Home</a>
                     <ul id="nav-mobile" class="right" style="margin-right: 15px;">
@@ -30,7 +31,7 @@
 
              
                 <div class="col s6"> 
-                    <h2>Dispositivos ya cargados</h2>
+                    <h3>Dispositivos disponibles</h3>
                     <ul id="dFormulario" class="collection">
                     
                     </ul>
@@ -87,13 +88,66 @@
                 </div>
             </div>	
         </main>
+        <!-- Modal compartido para consultar y guardar los datos del dispositivo seleccionado. -->
+        <div id="modalEditarDispositivo" class="modal" role="dialog" aria-modal="true"
+            aria-labelledby="tituloEditarDispositivo" tabindex="-1">
+            <div class="modal-content">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <h4 id="tituloEditarDispositivo">Editar dispositivo</h4>
+                    <!-- El tacho queda junto al título, separado de Guardar y Cerrar. -->
+                    <button id="btnEliminarDispositivo" type="button" class="btn-flat waves-effect red-text"
+                        title="Eliminar dispositivo" aria-label="Eliminar dispositivo" aria-haspopup="dialog"
+                        aria-controls="modalConfirmarEliminacion">
+                        <i class="material-icons" aria-hidden="true">delete</i>
+                    </button>
+                </div>
+                <div id="contenidoEditarDispositivo">
+                    <p id="mensajeEdicion" role="status" aria-live="polite"></p>
+                    <div class="input-field">
+                        <input id="editarNombre" type="text" maxlength="64" required>
+                        <label for="editarNombre">Nombre</label>
+                    </div>
+                    <div class="input-field">
+                        <textarea id="editarDescripcion" class="materialize-textarea" maxlength="128"></textarea>
+                        <label for="editarDescripcion">Descripción</label>
+                    </div>
+                    <div class="input-field">
+                        <select id="editarTipo">
+                            <option value="0">Tipo 0 — Sin control analógico</option>
+                            <option value="1">Tipo 1 — Con control analógico</option>
+                        </select>
+                        <label for="editarTipo">Tipo</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <!-- No lleva modal-close: cerramos únicamente cuando el servidor confirma el guardado. -->
+                <button id="btnGuardarEdicion" type="button" class="btn waves-effect waves-light">Guardar cambios</button>
+                <button type="button" class="modal-close btn waves-effect waves-light">Cerrar</button>
+            </div>
+        </div>
+        <!-- Confirmación independiente: Cancelar conserva la edición y Eliminar envía el DELETE. -->
+        <div id="modalConfirmarEliminacion" class="modal" role="dialog" aria-modal="true"
+            aria-labelledby="tituloConfirmarEliminacion" aria-describedby="textoConfirmarEliminacion"
+            tabindex="-1" style="max-width: 480px;">
+            <div class="modal-content center-align">
+                <i class="material-icons medium red-text" aria-hidden="true">delete</i>
+                <h5 id="tituloConfirmarEliminacion">Eliminar dispositivo</h5>
+                <p id="textoConfirmarEliminacion"></p>
+                <p id="mensajeEliminacion" role="status" aria-live="polite"></p>
+            </div>
+            <div class="modal-footer">
+                <button id="btnCancelarEliminacion" type="button" class="btn-flat waves-effect">Cancelar</button>
+                <button id="btnConfirmarEliminacion" type="button" class="btn red waves-effect waves-light">Eliminar</button>
+            </div>
+        </div>
 		<!-- Page Footer -->
-        <footer class="page-footer" style="background-color:#124580">
+        <footer class="page-footer teal lighten-1">
             <div class="container">
                 <div class="row">
                     <div class="col l6 s6">
                         <h5 class="white-text">Smart Home</h5>
-                        <p class="grey-text text-lighten-4">Copyright ### - 2021</p>
+                        <p class="grey-text text-lighten-4">Copyright ### - 2026</p>
                     </div>
                     <div class="col l6 s6">
                         <h5 class="white-text right-align">Contact</h5>
