@@ -40,11 +40,21 @@ class Main implements EventListenerObject{
     private dispositivoSeleccionadoNombre: string;
     private modalEdicion: ModalMaterialize;
     private modalConfirmacion: ModalMaterialize;
+    // El tercer modal reutiliza el mismo tipo: permite llamar a open() y close().
+    private modalAgregar: ModalMaterialize;
+    private guardandoAlta: boolean = false;
+    private selectorTipoAlta: SelectorMaterialize;
     private selectorTipoEdicion: SelectorMaterialize;
     private guardandoEdicion: boolean = false;
     constructor() {
 
         this.persona = new Persona("Matias", "Ramos", 321321);
+        // Preparar el modal no lo abre. Se mostrará al pulsar Agregar.
+        // Se cierra con Cancelar para evitar cierres externos mientras se guarda.
+        this.modalAgregar = M.Modal.init(document.getElementById("modalAgregarDispositivo"), {dismissible: false});
+        document.getElementById("btnAgregarDispositivo").addEventListener("click", this);
+        document.getElementById("btnGuardarAlta").addEventListener("click", this);
+        document.getElementById("btnCancelarAlta").addEventListener("click", this);
         // Inicializamos el modal una sola vez, antes de consultar los dispositivos.
         this.modalEdicion = M.Modal.init(document.getElementById("modalEditarDispositivo"));
         // La confirmación se cierra con sus botones, para evitar cierres durante el borrado.
@@ -99,6 +109,14 @@ class Main implements EventListenerObject{
             if (!this.guardandoEdicion) {
                 this.modalConfirmacion.close();
             }
+        } else if (elementoClick.id == "btnAgregarDispositivo") {
+            this.abrirAlta();
+        } else if (elementoClick.id == "btnGuardarAlta") {
+            this.guardarAlta();
+        } else if (elementoClick.id == "btnCancelarAlta") {
+            if (!this.guardandoAlta) {
+                this.modalAgregar.close();
+            }
         }else{
         
             this.buscarDevices();
@@ -124,6 +142,75 @@ class Main implements EventListenerObject{
 */
      
     }
+    private abrirAlta(): void {
+        if (this.guardandoAlta) {
+            return;
+        }
+        // Cada apertura comienza vacía, sin reutilizar los datos del modal de edición.
+        let nombre = document.getElementById("agregarNombre") as HTMLInputElement;
+        let descripcion = document.getElementById("agregarDescripcion") as HTMLTextAreaElement;
+        let tipo = document.getElementById("agregarTipo") as HTMLSelectElement;
+        nombre.value = "";
+        descripcion.value = "";
+        document.getElementById("mensajeAlta").textContent = "";
+
+        // Materialize crea su propia vista del select: la reconstruimos con el valor inicial.
+        if (this.selectorTipoAlta) {
+            this.selectorTipoAlta.destroy();
+        }
+        tipo.value = "0";
+        this.selectorTipoAlta = M.FormSelect.init(tipo);
+        M.updateTextFields();
+        this.modalAgregar.open();
+    }
+
+    private guardarAlta(): void {
+        // La bandera evita enviar dos POST si se pulsa Guardar varias veces.
+        if (this.guardandoAlta) {
+            return;
+        }
+        let nombre = document.getElementById("agregarNombre") as HTMLInputElement;
+        let descripcion = document.getElementById("agregarDescripcion") as HTMLTextAreaElement;
+        let tipo = document.getElementById("agregarTipo") as HTMLSelectElement;
+        let mensaje = document.getElementById("mensajeAlta");
+        let nuevoNombre: string = nombre.value.trim();
+        if (nuevoNombre.length == 0 || nuevoNombre.length > 64 || descripcion.value.length > 128 ||
+            (tipo.value != "0" && tipo.value != "1")) {
+            mensaje.textContent = "Ingresá un nombre de hasta 64 caracteres, una descripción de hasta 128 y un tipo válido.";
+            return;
+        }
+
+        this.bloquearAlta(true);
+        mensaje.textContent = "Guardando dispositivo...";
+        let consulta: XMLHttpRequest = new XMLHttpRequest();
+        consulta.onreadystatechange = () => {
+            if (consulta.readyState != 4) {
+                return;
+            }
+            this.bloquearAlta(false);
+            // Ante un error conservamos los campos para poder corregirlos.
+            if (consulta.status != 201) {
+                mensaje.textContent = consulta.status == 0
+                    ? "No se pudo confirmar el guardado. Consultá la lista antes de reintentar para evitar duplicados."
+                    : "No se pudo crear el dispositivo. Revisá los datos e intentá nuevamente.";
+                return;
+            }
+            // Solo cerramos y refrescamos cuando el backend confirma el INSERT.
+            this.modalAgregar.close();
+            this.buscarDevices();
+        };
+        consulta.open("POST", "http://localhost:8000/devices", true);
+        consulta.setRequestHeader("Content-Type", "application/json");
+        // El id lo genera MySQL; el backend establece state y analogValue en 0.
+        consulta.send(JSON.stringify({name: nuevoNombre, description: descripcion.value, type: Number(tipo.value)}));
+    }
+
+    private bloquearAlta(bloquear: boolean): void {
+        this.guardandoAlta = bloquear;
+        (document.getElementById("btnGuardarAlta") as HTMLButtonElement).disabled = bloquear;
+        (document.getElementById("btnCancelarAlta") as HTMLButtonElement).disabled = bloquear;
+    }
+
     private abrirEdicion(id: number): void {
         if (this.guardandoEdicion) {
             return;
@@ -380,10 +467,12 @@ class Main implements EventListenerObject{
                             // JSON.parse no crea instancias de Device: usamos 0 si la API aún no envía el valor.
                             let analogValue: number = s.analogValue == null ? 0 : s.analogValue;
                             item += `
+                                <div class="control-analogico">
                                 <label for="slider_${s.id}">Valor analógico (0 a 100)</label>
                                 <p class="range-field">
                                     <input id="slider_${s.id}" type="range" min="0" max="100" value="${analogValue}">
-                                </p>`;
+                                </p>
+                                </div>`;
                         }
 
                         item += `</li>`;
@@ -427,11 +516,9 @@ class Main implements EventListenerObject{
 window.addEventListener("load", () => {
     let miClase: Main = new Main();
     
-    let btnConsultar: HTMLInputElement = document.getElementById("btnConsultar");
+    let btnConsultar = document.getElementById("btnConsultar") as HTMLButtonElement;
     btnConsultar.addEventListener("click", miClase);
     
-    let btnGuardar: HTMLInputElement = document.getElementById("btnGuardar");
-    btnGuardar.addEventListener("click", miClase);
   
     let personasJson = [{"nombre": 'matias', 'edad': 38 },{'edad':23,'nombre':'Ramos'}];
     

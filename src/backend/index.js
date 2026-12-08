@@ -25,6 +25,27 @@ app.get('/devices/', function(req, res, next) {
     
 });
 
+// El alta recibe los campos del modal; MySQL genera el id automáticamente.
+app.post('/devices', (req, res) => {
+    const datos = req.body;
+    // Validamos también aquí: el servidor no debe depender de la validación del navegador.
+    if (!datos || typeof datos.name !== 'string' || datos.name.trim().length === 0 ||
+        datos.name.trim().length > 64 || typeof datos.description !== 'string' ||
+        datos.description.length > 128 || (datos.type !== 0 && datos.type !== 1)) {
+        return res.status(400).send({mensaje: 'Nombre, descripción o tipo inválidos'});
+    }
+
+    // Los valores viajan separados del SQL. Todo dispositivo comienza apagado y con valor 0.
+    connection.query('INSERT INTO Devices (name, description, type, state, analogValue) VALUES (?, ?, ?, ?, ?)',
+        [datos.name.trim(), datos.description, datos.type, 0, 0], (error, resultado) => {
+            if (error) {
+                return res.status(500).send({mensaje: 'No se pudo crear el dispositivo'});
+            }
+            // Respondemos con 201 solo después de que MySQL confirma la creación.
+            res.status(201).send({id: resultado.insertId, mensaje: 'Dispositivo creado'});
+        });
+});
+
 app.get('/devices/:id', function(req, res, next) {
     // Validamos el id antes de consultar: debe ser un entero positivo.
     const id = Number(req.params.id);

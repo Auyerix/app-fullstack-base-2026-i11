@@ -30,64 +30,59 @@
              <div class="row">
 
              
-                <div class="col s6"> 
-                    <h3>Dispositivos disponibles</h3>
+                <div class="col s12"> 
+                    <h3>Listado de Dispositivos:</h3>
                     <ul id="dFormulario" class="collection">
                     
                     </ul>
                 </div>     
            
-                <div col s6 style="height: 40%;">
-                    <h2>Formulario</h2>
-                    <p id="parrafo" > 
-                        dsakjkñadsñlkjsadñlk  adas 
-                    </p>
-       
-
-                    <div class="row">
-
-                        <div class="input-field col s6 m3 l3 lx1">
-                            <input id="iNombre" placeholder="Jose" type="text" class="validate">
-                            <label for="iNombre">Nombre</label>
-                        </div>
-                  
-                        <div class="input-field col s6 l3">
-                            <input id="iPasswor" type="password"> 
-                            <label for="iPasswor">Contraseña</label>
-                        </div>
-                        <div class="col s6 l3">
-                        <input type="date">
-                        </div>
-                        <div class="col s6 l3">
-                            
-                        <button  id="btnGuardar" class="btn waves-effect waves-light" >
-                            Guardar
-                            <i class="material-icons right">create</i>
-                        </button>
-                          <p>
-                            <label>
-                                <input id="iCheck" type="checkbox"   />
-                                <span>Guardar contraseña</span>
-                            </label>
-                            </p>
-                        </div>
-                    </div>
-                </div>  
+  
                 </div>  
 
-                <br/>
-                <h3>Smart Home Web Client!</h3>
-                <br/>
+
                 <div class="row">
-                    <div class="input-field col s12 m12 l12 xl12">
-                        <textarea id="textarea_1" class="materialize-textarea" style="height: 150px;" readonly></textarea>
+                   
+                    <div class="col s4 m4 l2 xl2">
+                        <button class="btn waves-effect waves-light button-view" name="hello_button" id="btnConsultar">Actualizar</button>
                     </div>
                     <div class="col s4 m4 l2 xl2">
-                        <button class="btn waves-effect waves-light button-view" name="hello_button" id="btnConsultar">Consultar</button>
+                        <!-- Este botón abre el formulario para crear un dispositivo. -->
+                        <button id="btnAgregarDispositivo" type="button" class="btn waves-effect waves-light"
+                            aria-haspopup="dialog" aria-controls="modalAgregarDispositivo">Agregar</button>
                     </div>
                 </div>
             </div>	
         </main>
+        <!-- Formulario de alta: Guardar envía los datos al backend mediante POST. -->
+        <div id="modalAgregarDispositivo" class="modal" role="dialog" aria-modal="true"
+            aria-labelledby="tituloAgregarDispositivo" tabindex="-1">
+            <div class="modal-content">
+                <h4 id="tituloAgregarDispositivo">Agregar dispositivo</h4>
+                <p>Completá los datos del nuevo dispositivo. Comenzará apagado.</p>
+                <div class="input-field">
+                    <input id="agregarNombre" type="text" maxlength="64" required>
+                    <label for="agregarNombre">Nombre</label>
+                </div>
+                <div class="input-field">
+                    <textarea id="agregarDescripcion" class="materialize-textarea" maxlength="128"></textarea>
+                    <label for="agregarDescripcion">Descripción</label>
+                </div>
+                <div class="input-field">
+                    <select id="agregarTipo">
+                        <option value="0">Tipo 0 — Sin control analógico</option>
+                        <option value="1">Tipo 1 — Con control analógico</option>
+                    </select>
+                    <label for="agregarTipo">Tipo</label>
+                </div>
+                <p id="mensajeAlta" role="status" aria-live="polite"></p>
+            </div>
+            <div class="modal-footer">
+                <!-- Guardar espera la confirmación del servidor; Cancelar cierra sin guardar. -->
+                <button id="btnGuardarAlta" type="button" class="btn waves-effect waves-light">Guardar</button>
+                <button id="btnCancelarAlta" type="button" class="btn-flat waves-effect">Cancelar</button>
+            </div>
+        </div>
         <!-- Modal compartido para consultar y guardar los datos del dispositivo seleccionado. -->
         <div id="modalEditarDispositivo" class="modal" role="dialog" aria-modal="true"
             aria-labelledby="tituloEditarDispositivo" tabindex="-1">

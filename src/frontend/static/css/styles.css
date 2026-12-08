@@ -9,6 +9,27 @@ main {
     flex: 1 0 auto;
 }
 
+/* Quitamos el borde exterior para separar visualmente los dispositivos. */
+#dFormulario {
+    border: none;
+}
+
+/* Cada dispositivo conserva su propio recuadro, incluido el último. */
+#dFormulario > .collection-item {
+    border: 1px solid #757575;
+}
+
+/* Dejamos espacio entre tarjetas, excepto después de la última. */
+#dFormulario > .collection-item:not(:last-child) {
+    margin-bottom: 12px;
+}
+
+/* La etiqueta y el slider ocupan el 40% disponible, alineados a la derecha. */
+#dFormulario .control-analogico {
+    width: 40%;
+    margin-left: auto;
+}
+
 .titulo{
     color: rgba(219, 31, 31, 0.664);
     font-size:x-large;
