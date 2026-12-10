@@ -153,12 +153,14 @@ En la siguiente ilustración podés ver cómo está organizado el proyecto para 
 ## Detalles de implementación 💻
 
 En esta sección podés ver los detalles específicos de funcionamiento del código y que son los siguientes.
+Aquí se dejáron muchas funcionalidades estudiandas durante la cursada a modo de referencia. Un ejemplo es el botón de actualizar, que en la aplicación no tendría una funcionalidad específica, pero sirve para mostrar como se actualizarían los dispositivos desde un botón y no al realizar una operación de carga de página, edición o borrado.
 
 <details><summary><b>Mira los detalles de implementación</b></summary><br>
 
 ### Agregar un dispositivo
 
-Para agregar un dispositivo desde el cliente web, abajo con el botón agregar se accede a un modal que permite cargar el nombre la descripción y el tipo de dispositivo (0 digital, 1 analógico)
+Para agregar un dispositivo desde el cliente web, abajo con el botón agregar se accede a un modal que permite cargar el nombre la descripción y el tipo de dispositivo (0 digital, 1 analógico). Esto impacta directamente en la base de datos.
+La estructura de la base de datos fue modificada para agregarle un valor analógico que entre 0 y 100 representa el valor que se le quiere asignar a los dispositivos tipo 1 que manejan una variable analógica para su control.
 
 ### Frontend
 
