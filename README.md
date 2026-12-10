@@ -158,15 +158,24 @@ En esta sección podés ver los detalles específicos de funcionamiento del cód
 
 ### Agregar un dispositivo
 
-Completá los pasos para agregar un dispositivo desde el cliente web.
+Para agregar un dispositivo desde el cliente web, abajo con el botón agregar se accede a un modal que permite cargar el nombre la descripción y el tipo de dispositivo (0 digital, 1 analógico)
 
 ### Frontend
 
 Completá todos los detalles sobre cómo armaste el frontend, sus interacciones, etc.
+El window.addEventListener("load", () => {} ejecuta un objeto main cuya clase tiene los constructores que escuchan los distintos botones dentro de la página (y los modal). Luego el handleEvent(object: Event): void {} discrimina por nombre y ejecuta distintos métodos dentro de la clase. Estos métodos son lo que se comunican con el backend cuando lo necesitan usando Ajax (no se realizó una clase dedicada a esto por lo que se compió el proceso cada vez que se necesitó)
+Hay varios modal que permite editar, y confirmar eliminación todos con this.modalEdicion = M.Modal.init(document.getElementById("XXXXXXXXX"));
 
 ### Backend
 
 Completá todos los detalles de funcionamiento sobre el backend, sus interacciones con el cliente web, la base de datos, etc.
+En el backend se encuentran todos los endpoints que permiten modificar y borrar dispositivos
+app.post('/devices', (req, res) => permite agregar dispositivos
+app.patch('/devices/:id', (req, res) => permite modificar dispositivos
+app.delete('/devices/:id', (req, res) => permite borrar dispositvos
+
+Todos los verbos permiten conectarse a la base de datos y ejecutar las acciones solicitadas
+
 
 <details><summary><b>Ver los endpoints disponibles</b></summary><br>
 
@@ -176,22 +185,67 @@ Completá todos los endpoints del backend con los metodos disponibles, los heade
 
 ```json
 {
-    "method": "get",
-    "request_headers": "application/json",
-    "request_body": "",
+    "method": "GET",
+    "endpoint": "/devices/",
+    "request_headers": {},
+    "request_body": null,
     "response_code": 200,
-    "request_body": {
-        "devices": [
-            {
-                "id": 1,
-                "status": true,
-                "description": "Kitchen light"
-            }
-        ]
+    "response_headers": {
+        "Content-Type": "application/json; charset=utf-8"
     },
+    "response_body": [
+        {
+            "id": 1,
+            "name": "Lampara 1",
+            "description": "Luz living",
+            "state": 1,
+            "type": 0,
+            "analogValue": 0
+        }
+    ]
 }
 ``` 
 
+2) Modificar el estado de los dispositivos.
+
+```json
+{
+    "method": "PATCH",
+    "endpoint": "/devices/1",
+    "request_headers": {
+        "Content-Type": "application/json"
+    },
+    "request_body": {
+        "name": "Lampara actualizada",
+        "description": "Luz del dormitorio",
+        "type": 0
+    },
+    "response_code": 200,
+    "response_headers": {
+        "Content-Type": "application/json; charset=utf-8"
+    },
+    "response_body": {
+        "mensaje": "Datos actualizados"
+    }
+}
+``` 
+3) Borrar un dispositivo.
+
+```json
+{
+    "method": "DELETE",
+    "endpoint": "/devices/1",
+    "request_headers": {},
+    "request_body": null,
+    "response_code": 200,
+    "response_headers": {
+        "Content-Type": "application/json; charset=utf-8"
+    },
+    "response_body": {
+        "mensaje": "Dispositivo eliminado"
+    }
+}
+``` 
 </details>
 
 </details>
